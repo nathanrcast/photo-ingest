@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Log in · Photo ingest{% endblock %}
+{% block body %}
+  <main class="narrow">
+    <form class="stack" method="post" action="/login">
+      <h1>Log in</h1>
+      <label class="field">Password <input type="password" name="password" autocomplete="current-password" autofocus required></label>
+      {% if failed %}<p class="alert error" role="alert">Wrong password.</p>{% endif %}
+      <button class="btn primary">Log in</button>
+    </form>
+  </main>
+{% endblock %}

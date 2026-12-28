@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "photo-ingest"
+version = "0.1.0"
+description = "SD card to NAS photo ingest from the browser, one folder tree per person."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["flask>=3.1", "tzdata>=2025.2", "waitress>=3.0.2"]
+
+[dependency-groups]
+dev = ["pillow>=11"]
+
+[project.scripts]
+photo-ingest = "photo_ingest.app:main"
+
+[tool.setuptools]
+packages = ["photo_ingest"]
+
+[tool.setuptools.package-data]
+photo_ingest = ["static/*", "templates/*"]

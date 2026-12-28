@@ -1,0 +1,33 @@
+services:
+  photo-ingest:
+    image: photo-ingest:live
+    pull_policy: never
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    group_add: ["${EXTRA_GID:-1000}"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=512m,mode=1777"]
+    ports: ["${HTTP_PORT:-8080}:8080"]
+    environment:
+      PHOTO_INGEST_PASSWORD: ${PHOTO_INGEST_PASSWORD:?set it}
+      PHOTO_INGEST_HOSTS: ${PHOTO_INGEST_HOSTS:-localhost,127.0.0.1}
+      PHOTO_INGEST_TZ: ${PHOTO_INGEST_TZ:-UTC}
+      PHOTO_INGEST_SEED_NAME: ${PHOTO_INGEST_SEED_NAME:-}
+      PHOTO_INGEST_SEED_FOLDER: ${PHOTO_INGEST_SEED_FOLDER:-}
+    volumes:
+      - type: bind
+        source: ${LIBRARY_PATH:?}
+        target: /library
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${STATE_PATH:?}
+        target: /state
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 20s

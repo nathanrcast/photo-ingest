@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block script %}<script type="module" src="{{ url_for('static', filename='app.js') }}"></script>{% endblock %}
+{% block nav %}<a class="btn quiet" href="/people">People</a>{% endblock %}
+{% block body %}
+  <main id="app"><noscript><p>This page needs JavaScript.</p></noscript></main>
+  <p class="visually-hidden" id="status" aria-live="polite"></p>
+{% endblock %}

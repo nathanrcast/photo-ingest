@@ -1,0 +1,10 @@
+.git
+.venv
+.env
+.dev
+tests
+docs
+__pycache__
+*.egg-info
+build
+CLAUDE.local.md

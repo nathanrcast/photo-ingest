@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}People · Photo ingest{% endblock %}
+{% block script %}<script type="module" src="{{ url_for('static', filename='people.js') }}"></script>{% endblock %}
+{% block nav %}<a class="btn quiet" href="/">Import</a>{% endblock %}
+{% block body %}
+  <main id="app"><noscript><p>This page needs JavaScript.</p></noscript></main>
+  <p class="visually-hidden" id="status" aria-live="polite"></p>
+{% endblock %}

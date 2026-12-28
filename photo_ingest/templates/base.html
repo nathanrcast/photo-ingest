@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Photo ingest{% endblock %}</title>
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <link rel="icon" href="data:,">
+  {% block script %}{% endblock %}
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">Photo ingest</a>
+    <nav>
+      {% block nav %}{% endblock %}
+      <button type="button" class="btn quiet" id="theme-toggle">Theme</button>
+    </nav>
+  </header>
+  {% block body %}{% endblock %}
+</body>
+</html>
