@@ -34,7 +34,8 @@ Dev server: `mkdir -p .dev/library .dev/state && PHOTO_INGEST_LIBRARY=.dev/libra
 
 ## Settled decisions
 
-- JPGs go beside the RAWs. `immich_uploads` is refused and `jpgs` gives a warning, so imports stay out of an Immich library.
+- JPGs go beside the RAWs.
+- Feeding Immich is an intended use: one external library per person over their folder, mounted read-only. No Immich API calls. `immich_uploads` is refused because Immich ignores files it didn't put there; `jpgs` only gives a reminder.
 - No card deletion, no renaming beyond the `-2` conflict suffix, no event names on folders.
 - One shared password, home network only.
 - No sub-file resume across page reloads: the ledger skips finished files, a half-sent file starts over.
