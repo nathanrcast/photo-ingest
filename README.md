@@ -64,7 +64,7 @@ Don't import into Immich's own upload folder: Immich doesn't pick up files place
 ## Good to know
 
 - Made for a home network. There is one shared password and no limit on login attempts, so don't expose it to the internet.
-- Used with Sony cameras (ARW, JPG, MP4) and tested in Chrome. Other formats are accepted: NEF, CR2, CR3, DNG, ORF, RW2, RAF, HEIC, MOV, MTS. CR3, RAF, HEIC and MTS have no date reader yet, so they are filed by the file's modification time.
+- Used with Sony cameras (ARW, JPG, MP4) and tested in Chrome. Other formats are accepted: NEF, CR2, CR3, DNG, ORF, RW2, RAF, HEIC, MOV, MTS, AVI. CR3, RAF, HEIC, MTS and AVI have no date reader yet, so they are filed by the file's modification time.
 - Hard links must work inside the library: each file is published with one. Most local file systems have them; exFAT and some network mounts don't.
 - An import is refused if it would leave less than 50 GB free.
 - "Safe to format" means one verified copy on the NAS. It is not a backup.

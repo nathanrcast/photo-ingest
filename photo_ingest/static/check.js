@@ -67,7 +67,7 @@ export function checkView({ plan, session, choices, onImport, onChangePerson, on
   function tile(files, onToggle) {
     const [first] = files;
     const choosable = files.some(selectable);
-    const types = [...new Set(files.filter(isMedia).map((f) => (/\.(mp4|mov|mts)$/i.test(f.name) ? extension(f.name)
+    const types = [...new Set(files.filter(isMedia).map((f) => (/\.(mp4|mov|mts|avi)$/i.test(f.name) ? extension(f.name)
       : /\.(jpe?g|heic)$/i.test(f.name) ? extension(f.name).replace("JPEG", "JPG") : "RAW")))];
     const kind = types.sort().reverse().join("+") || extension(first.name);
     const renamed = files.find((f) => f.renamed && selectable(f));

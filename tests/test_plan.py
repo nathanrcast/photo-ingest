@@ -28,7 +28,7 @@ class ClassifyTest(unittest.TestCase):
 
     def test_imported_types(self):
         for name in ("a.ARW", "a.nef", "a.CR2", "a.cr3", "a.DNG", "a.orf", "a.rw2", "a.raf", "a.JPG", "a.jpeg",
-                     "a.heic", "a.MP4", "a.mov", "a.MTS", "C0005M01.XML", "c0005m01.xml"):
+                     "a.heic", "a.MP4", "a.mov", "a.MTS", "a.AVI", "C0005M01.XML", "c0005m01.xml"):
             with self.subTest(name=name):
                 self.assertEqual(plan.classify(f"CARD/DCIM/{name}", 10), (Status.PENDING, None))
 

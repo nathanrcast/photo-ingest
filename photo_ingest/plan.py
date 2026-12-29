@@ -12,7 +12,7 @@ from .store import StoreError, safe_name
 
 RAW_EXTENSIONS = frozenset({".arw", ".nef", ".cr2", ".cr3", ".dng", ".orf", ".rw2", ".raf"})
 STILL_EXTENSIONS = RAW_EXTENSIONS | {".jpg", ".jpeg", ".heic"}
-VIDEO_EXTENSIONS = frozenset({".mp4", ".mov", ".mts"})
+VIDEO_EXTENSIONS = frozenset({".mp4", ".mov", ".mts", ".avi"})
 
 # Everything dropped without a word. When unsure a file does not belong here: ignored files
 # do not block "safe to format".

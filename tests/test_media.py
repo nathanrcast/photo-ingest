@@ -146,7 +146,7 @@ class TiffTest(MediaCase):
         self.assertEqual(self.both(tiff(orientation=99), "a.arw").orientation, 1)
 
     def test_types_without_a_reader(self):
-        for name in ("a.cr3", "a.raf", "a.heic", "a.mts", "a.txt", "noextension"):
+        for name in ("a.cr3", "a.raf", "a.heic", "a.mts", "a.avi", "a.txt", "noextension"):
             self.assertEqual(self.both(tiff(), name), MediaInfo())
 
 

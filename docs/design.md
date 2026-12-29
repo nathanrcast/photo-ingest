@@ -42,7 +42,7 @@ The `YYYY-MM-DD*` match covers folders like `2018-02-25_Birthday`. New files alw
 
 ## File types
 
-- **Imported:** ARW, NEF, CR2, CR3, DNG, ORF, RW2, RAF, JPG/JPEG, HEIC, MP4, MOV, MTS, and clip XML.
+- **Imported:** ARW, NEF, CR2, CR3, DNG, ORF, RW2, RAF, JPG/JPEG, HEIC, MP4, MOV, MTS, AVI, and clip XML.
 - **Ignored silently:** `._*`, `.DS_Store`, camera database and thumbnail files.
 - **Anything else:** listed as "not imported", which blocks "safe to format".
 

@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 export const CHUNK = 16 * 1024 * 1024;
 export const HEADER = 256 * 1024;
-const KNOWN = /\.(arw|nef|cr2|cr3|dng|orf|rw2|raf|jpe?g|heic|mp4|mov|mts|xml)$/i;
+const KNOWN = /\.(arw|nef|cr2|cr3|dng|orf|rw2|raf|jpe?g|heic|mp4|mov|mts|avi|xml)$/i;
 const IGNORED = /(^|\/)(\._[^/]*|\.DS_Store)$/;
 const ON_NAS = ["already", "imported"];
 
