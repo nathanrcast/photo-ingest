@@ -20,6 +20,20 @@ function unreadable(file) {
   });
 }
 
+// Reads and hashes finish on other threads in real time, so the clock must not move while one is pending.
+let working = 0;
+for (const [proto, name] of [[Blob.prototype, "arrayBuffer"], [SubtleCrypto.prototype, "digest"]]) {
+  const real = proto[name];
+  proto[name] = async function (...args) {
+    working++;
+    try {
+      return await real.apply(this, args);
+    } finally {
+      working--;
+    }
+  };
+}
+
 class Clock {
   time = 0;
   timers = new Map();
@@ -37,7 +51,12 @@ class Clock {
     let settled = false;
     promise.then(() => (settled = true), () => (settled = true));
     for (;;) {
-      for (let i = 0; i < 20 && !settled; i++) await new Promise((r) => setImmediate(r));
+      // a new timer also starts the count again, or a request could time out the moment it is sent
+      for (let quiet = 0, last = this.#id; quiet < 20 && !settled; quiet++) {
+        await new Promise((r) => setImmediate(r));
+        if (working || last !== this.#id) quiet = -1;
+        last = this.#id;
+      }
       if (settled) return promise;
       const next = [...this.timers].sort((a, b) => a[1].at - b[1].at)[0];
       if (!next) continue;
@@ -585,8 +604,14 @@ test("cancel while comparing stops reading", async () => {
   const server = new FakeServer();
   server.needHash.add(big.name);
   const t = setup([big], { server });
-  t.session.addEventListener("progress", (e) => e.detail.phase === "comparing" && t.session.cancel());
+  let chunks = 0;
+  const slice = big.slice.bind(big);
+  big.slice = (start, end) => {
+    if (end - start === CHUNK && ++chunks === 1) t.session.cancel();
+    return slice(start, end);
+  };
   await rejectsWith(t.clock.run(t.session.prepare()), "cancelled");
+  assert.equal(chunks, 1);
   assert.equal(count(server, /\/hash$/), 0);
   t.clean();
 });
