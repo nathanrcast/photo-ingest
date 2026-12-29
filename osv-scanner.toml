@@ -1,0 +1,4 @@
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+ignoreUntil = 2027-03-31
+reason = "No fixed release (13.0.0 is the latest and affected). Only ImageMath divide/modulo is vulnerable: nothing here imports ImageMath, and Pillow is a dev-only dependency (test images), left out of the Docker image by --no-dev."
