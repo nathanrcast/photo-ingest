@@ -92,7 +92,7 @@ FILE:
  "orientation": 1, "preview": {"offset": 145570, "length": 722619},
  "dest": "Photos/2026/2026-12-26/DSA05161.ARW", "renamed": false, "reason": null}
 ```
-`dest` is where the file will go or already is. `renamed` is true for a `-2` name. `preview` is null when there is none. JPGs without a preview are shown from the file itself. New files are selected by default, `removed` ones are not.
+`dest` is where the file will go or already is. `renamed` is true for a `-2` name. `preview` is null when there is none. JPGs without a preview are shown from the file itself. New files are selected by default, except those this person's last import left out; `removed` ones are not.
 
 ### `POST /api/sessions/<sid>/files/<id>/hash`
 `{"content_id": "..."}`. Answer: the file object with its new status.
@@ -101,7 +101,7 @@ FILE:
 `{"file_ids": [3, 4], "date": "2026-12-26"}` for held files; repeating the call is fine. Both halves of a clip and its XML get the date. Answer: the plan, which can ask for new hashes.
 
 ### `POST /api/sessions/<sid>/selection`
-`{"file_ids": [7, 8]}` is the full set to import; it may include `removed` files. Answer `{"files": 2, "bytes": 50364416}`. 400 for a file in any other state, 507 when the pool is too full.
+`{"file_ids": [7, 8]}` is the full set to import; it may include `removed` files. Answer `{"files": 2, "bytes": 50364416}`. New and failed files that are not in the set are remembered as skipped for this person, and come back unselected in later sessions; those in the set are forgotten. 400 for a file in any other state, 507 when the pool is too full; neither remembers anything.
 
 ### `PUT /api/sessions/<sid>/files/<id>/chunks/<index>`
 Raw body, with header `X-Chunk-SHA256: <hex>`. Chunks of one file go in order; index 0 starts the file over. Answer 204. 422 means the hash didn't match: send that chunk again. 409 means the order is wrong or the file isn't selected: restart from 0.

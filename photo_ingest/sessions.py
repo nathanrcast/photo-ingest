@@ -252,6 +252,20 @@ def _update(conn, file_id: int, **values) -> None:
     conn.execute(f"UPDATE session_files SET {columns} WHERE id = ?", (*values.values(), file_id))
 
 
+def _skip_key(profile_id: int, f) -> tuple:
+    """Only the last folder counts: the card's label and the level it was chosen at can change."""
+    return profile_id, "/".join(f["path"].split("/")[-2:]), f["size"], f["mtime_ms"]
+
+
+_SKIP_MATCH = f"profile_id = ? AND path = ? AND size = ? AND abs(mtime_ms - ?) <= {plan.QUICK_MTIME_MS}"
+
+
+def _preselected(conn, profile_id: int, f, status: str) -> bool:
+    """New files are selected unless the last import for this person left them out."""
+    return status == Status.NEW and conn.execute(
+        f"SELECT 1 FROM skipped WHERE {_SKIP_MATCH}", _skip_key(profile_id, f)).fetchone() is None
+
+
 def _files(conn, sid: str) -> list:
     return conn.execute("SELECT * FROM session_files WHERE session_id = ? ORDER BY id", (sid,)).fetchall()
 
@@ -406,7 +420,7 @@ def create():
 
 @bp.post("/api/sessions/<sid>/files/<int:file_id>/header")
 def header(sid: str, file_id: int):
-    _session(sid)
+    session = _session(sid)
     f = _file(sid, file_id)
     if f["status"] != Status.PENDING:
         return jsonify(_file_json(f))
@@ -418,11 +432,12 @@ def header(sid: str, file_id: int):
     facts = plan.Facts(file_id, "", f["name"], f["mtime_ms"], info)
     dated = plan.resolve_dates([facts], tz, plan.today_in(tz))[file_id]
     status = Status.HELD if dated.held else Status.NEW
-    web.conn().execute(
+    conn = web.conn()
+    conn.execute(
         "UPDATE session_files SET info = ?, status = ?, selected = ?, captured_at = ?, date_source = ?"
         " WHERE id = ? AND status = ?",
-        (json.dumps(asdict(info)), status, status == Status.NEW, dated.captured_at, dated.source,
-         file_id, Status.PENDING))
+        (json.dumps(asdict(info)), status, _preselected(conn, session["profile_id"], f, status),
+         dated.captured_at, dated.source, file_id, Status.PENDING))
     return jsonify(_file_json(_file(sid, file_id)))
 
 
@@ -446,7 +461,8 @@ def content_hash(sid: str, file_id: int):
         status, captured_at, dest = _by_content(session, f, content_id, dated, ledger, library)
         _update(conn, file_id, content_id=content_id, status=status, dest=dest, captured_at=captured_at,
                 date_source=dated.source or f["date_source"],
-                selected=f["selected"] if status == f["status"] else status == Status.NEW)
+                selected=f["selected"] if status == f["status"]
+                else _preselected(conn, session["profile_id"], f, status))
         return jsonify(_file_json(_file(sid, file_id)))
 
 
@@ -535,7 +551,7 @@ def _plan(session) -> dict:
             continue
         status, captured_at, source, dest = state[f["id"]]
         # None leaves a selection made meanwhile alone
-        selected = None if status == f["status"] else status == Status.NEW
+        selected = None if status == f["status"] else _preselected(conn, pid, f, status)
         # a quick match vouches for the recorded content, which the report checks against
         matched = matches[f["id"]][1]["content_id"] if status == Status.ALREADY and f["id"] in matches else None
         changes.append((status, selected, captured_at, source, dest, matched, f["id"], f["status"]))
@@ -653,9 +669,15 @@ def select(sid: str):
         raise InsufficientStorage(str(e)) from e
     except store.StoreError as e:
         abort(503, str(e))
+    pid = session["profile_id"]
+    skipped = [f for i, f in files.items() if i not in ids and f["status"] in (Status.NEW, Status.FAILED)]
+    decided = [*skipped, *(files[i] for i in ids)]
     with db.transaction(conn):
         conn.execute("UPDATE session_files SET selected = 0 WHERE session_id = ?", (sid,))
         conn.executemany("UPDATE session_files SET selected = 1 WHERE id = ?", [(i,) for i in ids])
+        conn.executemany(f"DELETE FROM skipped WHERE {_SKIP_MATCH}", [_skip_key(pid, f) for f in decided])
+        conn.executemany("INSERT OR IGNORE INTO skipped(profile_id, path, size, mtime_ms) VALUES (?, ?, ?, ?)",
+                         [_skip_key(pid, f) for f in skipped])
     return jsonify(files=len(ids), bytes=total)
 
 

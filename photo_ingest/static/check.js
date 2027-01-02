@@ -5,6 +5,7 @@ import { Thumbs } from "./thumbs.js";
 const FIRST = 12;
 const ON_NAS = new Set(["already", "imported"]);
 export const isFresh = (f) => f.status === "new" || f.status === "failed";
+const isSkipped = (f) => f.status === "new" && !f.selected;
 const selectable = (f) => isFresh(f) || f.status === "removed";
 export const isMedia = (f) => !/\.xml$/i.test(f.name);
 const extension = (name) => name.slice(name.lastIndexOf(".") + 1).toUpperCase();
@@ -37,13 +38,15 @@ function destination(plan) {
 }
 
 // choices holds what the person ticked or unticked, so it survives a new plan.
+const isChosen = (f, choices) => selectable(f) && (choices.get(f.id) ?? (isFresh(f) && !isSkipped(f)));
+
 export function selectedIds(plan, choices) {
-  return allFiles(plan).filter((f) => selectable(f) && (choices.get(f.id) ?? isFresh(f))).map((f) => f.id);
+  return allFiles(plan).filter((f) => isChosen(f, choices)).map((f) => f.id);
 }
 
 export function checkView({ plan, session, choices, onImport, onChangePerson, onSetDate }) {
   const thumbs = new Thumbs(session);
-  const isOn = (f) => selectable(f) && (choices.get(f.id) ?? isFresh(f));
+  const isOn = (f) => isChosen(f, choices);
   const dayViews = [];
 
   const barText = h("p", { class: "bar-text" });
@@ -75,7 +78,8 @@ export function checkView({ plan, session, choices, onImport, onChangePerson, on
       ? files.every((f) => ON_NAS.has(f.status)) ? "On NAS" : "Needs a date"
       : files.some((f) => f.status === "removed") ? "Removed"
         : files.some((f) => f.status === "failed") ? "Failed before"
-          : files.some((f) => ON_NAS.has(f.status)) ? "Partly on NAS" : null;
+          : files.some((f) => ON_NAS.has(f.status)) ? "Partly on NAS"
+            : files.some(isSkipped) ? "Skipped before" : null;
     const element = h(
       choosable ? "button" : "div",
       {
@@ -143,6 +147,7 @@ export function checkView({ plan, session, choices, onImport, onChangePerson, on
     const fresh = files.filter(isFresh);
     const removed = files.filter((f) => f.status === "removed");
     const already = files.filter((f) => ON_NAS.has(f.status)).length;
+    const skipped = files.filter((f) => isSkipped(f) && isMedia(f)).length;
     const guessed = files.filter((f) => f.date_source === "mtime" && selectable(f) && isMedia(f)).length;
     const title = longDate(day);
     const dayBox = fresh.length ? h("input", { type: "checkbox", class: "day-box" }) : null;
@@ -168,6 +173,7 @@ export function checkView({ plan, session, choices, onImport, onChangePerson, on
 
     const facts = [
       fresh.length ? `${count(fresh.filter(isMedia).length)} new, ${bytes(sizeOf(fresh))}` : "Nothing new",
+      skipped && `${count(skipped)} skipped before`,
       already && `${count(already)} already on the NAS`,
       removed.length && `${count(removed.length)} removed since import`,
     ].filter(Boolean).join(" · ");

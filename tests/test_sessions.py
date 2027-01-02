@@ -347,6 +347,84 @@ class ImportTest(SessionCase):
             self.assertEqual(self.items(planned)["DSC1.ARW"]["status"], "new")
 
 
+class SkippedTest(SessionCase):
+    def skipped(self):
+        conn = db.connect(self.cfg.db_path)
+        try:
+            return [tuple(r) for r in conn.execute("SELECT profile_id, path FROM skipped ORDER BY path")]
+        finally:
+            conn.close()
+
+    def skip(self, files, **kw):
+        sid, _ = self.prepare(files, **kw)
+        self.select(sid, [])
+        return sid
+
+    def states(self, files, **kw):
+        _, planned = self.prepare(files, **kw)
+        groups = [*planned["days"], *planned["held"]]
+        return {f["path"]: (f["status"], f["selected"]) for g in groups for f in g["files"]}
+
+    def test_left_out_file_comes_back_unselected_until_imported(self):
+        files = card(DSC1_ARW=arw("one"), DSC2_ARW=arw("two"))
+        sid, planned = self.prepare(files)
+        one = self.items(planned)["DSC1.ARW"]["id"]
+        self.select(sid, [one])
+        self.upload(sid, one)
+        self.assertEqual(self.skipped(), [(1, "100MSDCF/DSC2.ARW")])
+
+        sid, planned = self.prepare(files)
+        two = self.items(planned)["DSC2.ARW"]
+        self.assertEqual((two["status"], two["selected"]), ("new", False))
+        self.select(sid, [])
+        report = self.report(sid)
+        self.assertEqual((report["safe_to_format"], [f["name"] for f in report["blocking"]]), (False, ["DSC2.ARW"]))
+
+        self.select(sid, [two["id"]])
+        self.assertEqual(self.skipped(), [])
+        self.upload(sid, two["id"])
+        self.assertTrue(self.report(sid)["safe_to_format"])
+
+    def test_only_the_same_file_of_the_same_person(self):
+        files = card(DSC1_ARW=arw())
+        self.skip(files)
+        path = f"{CARD}/DSC1.ARW"
+        self.assertEqual(self.states(files, mtime=MTIME + 2000)[path], ("new", False))
+        self.assertEqual(self.states({"100MSDCF/DSC1.ARW": arw()}), {"100MSDCF/DSC1.ARW": ("new", False)})
+        self.assertEqual(self.states(files, mtime=MTIME + 2001)[path], ("new", True))
+        other = path.replace("100MSDCF", "101MSDCF")
+        self.assertEqual(self.states({**files, other: arw()}), {path: ("new", False), other: ("new", True)})
+        (self.cfg.library / "Sam").mkdir()
+        sam = self.post("/api/profiles", json={"name": "Sam", "folder": "Sam"}).json["id"]
+        self.assertEqual(self.states(files, profile=sam)[path], ("new", True))
+
+    def test_holds_through_a_comparison(self):
+        self.library_file(f"{FOLDER}/DSC1.ARW", arw("b"))
+        files = card(DSC1_ARW=arw("a"))
+        sid = self.create(files)
+        self.assertEqual(self.plan(sid)["need_hash"], list(self.data))
+        self.skip(files)
+        self.assertEqual(self.states(files), {f"{CARD}/DSC1.ARW": ("new", False)})
+
+    def test_remembers_only_a_confirmed_selection(self):
+        undated = {f"{CARD}/DSC2.ARW": arw(when="1970:01:01 00:00:00")}
+        sid, planned = self.prepare({**card(DSC1_ARW=arw()), **undated})
+        self.assertEqual(self.skipped(), [])
+        with mock.patch.object(store, "check_space", side_effect=store.NoSpace("full")):
+            self.assertEqual(self.post(f"/api/sessions/{sid}/selection", json={"file_ids": []}).status_code, 507)
+        self.assertEqual(self.skipped(), [])
+        self.select(sid, [])
+        self.assertEqual(self.skipped(), [(1, "100MSDCF/DSC1.ARW")])
+
+    def test_failed_upload_is_not_a_skip(self):
+        files = card(DSC1_ARW=arw())
+        sid, planned = self.prepare(files)
+        file_id = self.items(planned)["DSC1.ARW"]["id"]
+        self.select(sid, [file_id])
+        self.post(f"/api/sessions/{sid}/files/{file_id}/fail", json={"reason": "card removed"})
+        self.assertEqual(self.states(files), {f"{CARD}/DSC1.ARW": ("new", True)})
+
+
 class SafetyTest(SessionCase):
     def test_deselected_unsupported_and_partial_folder_block(self):
         files = card(DSC1_ARW=arw("one"), DSC2_ARW=arw("two"))
@@ -357,7 +435,10 @@ class SafetyTest(SessionCase):
         report = self.report(sid)
         self.assertEqual((report["safe_to_format"], [f["name"] for f in report["blocking"]]), (False, ["DSC2.ARW"]))
 
-        sid, _, _ = self.run_import({**files, f"{CARD}/notes.txt": b"x", f"{CARD}/.DS_Store": b"x"})
+        sid, planned = self.prepare({**files, f"{CARD}/notes.txt": b"x", f"{CARD}/.DS_Store": b"x"})
+        two = self.items(planned)["DSC2.ARW"]["id"]
+        self.select(sid, [two])
+        self.upload(sid, two)
         report = self.report(sid)
         self.assertEqual((report["safe_to_format"], [f["name"] for f in report["blocking"]]), (False, ["notes.txt"]))
 

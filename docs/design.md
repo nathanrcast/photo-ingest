@@ -36,6 +36,7 @@ Dates before 2000 or later than tomorrow are **held** until the user enters a da
 | Several files on the card look like one past import (name, size, mtime) | Hash them all |
 | Not in ledger, same name in any `YYYY-MM-DD*` folder for that day | Hash both. Equal: skip and add to ledger. Different: name conflict |
 | Name conflict, different content | Import as `DSC01234-2.ARW`; same suffix on its new JPG/XML partners |
+| Not on the NAS, and left unticked in this person's last import (same last folder, name, size and mtime) | List it unticked as "skipped before"; still blocks "safe to format". Importing it forgets the skip |
 | Already imported to **another** profile | Warn before import (probably the wrong person selected) |
 
 The `YYYY-MM-DD*` match covers folders like `2018-02-25_Birthday`. New files always go to the plain-date folder.

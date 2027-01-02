@@ -25,6 +25,13 @@ CREATE INDEX IF NOT EXISTS ledger_content ON ledger(content_id);
 CREATE INDEX IF NOT EXISTS ledger_quick ON ledger(name, size);
 CREATE INDEX IF NOT EXISTS ledger_size ON ledger(profile_id, size);
 CREATE INDEX IF NOT EXISTS ledger_dest ON ledger(dest);
+CREATE TABLE IF NOT EXISTS skipped(
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  path TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  mtime_ms INTEGER NOT NULL,
+  PRIMARY KEY(profile_id, path, size, mtime_ms)
+);
 CREATE TABLE IF NOT EXISTS sessions(
   id TEXT PRIMARY KEY,
   profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,

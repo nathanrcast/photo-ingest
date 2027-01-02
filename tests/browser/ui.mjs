@@ -403,7 +403,14 @@ async function run(cdp, { origin, scratch }) {
   await cdp.until("document.querySelector('input[name=person]:checked')?.value === '1'");
   await chooseCard(cdp, card, ".check-step");
   assert.match(await cdp.text('.day[data-day="2026-12-26"] .facts'), /Nothing new.*5 already on the NAS/);
+  const skippedDay = '.day[data-day="2026-12-20"]';
+  assert.match(await cdp.text(`${skippedDay} .facts`), /skipped before/);
+  assert.equal(await cdp.eval(`document.querySelector('${skippedDay} .day-box').checked`), false);
+  await cdp.eval(`document.querySelector('${skippedDay}').scrollIntoView()`);
+  await cdp.until(`document.querySelector('${skippedDay} .tile .mark')?.textContent === 'Skipped before'`);
+  assert.equal(await cdp.eval(`document.querySelector('${skippedDay} .tile').getAttribute('aria-pressed')`), "false");
   await shot(cdp, "check-second");
+  await cdp.click(`${skippedDay} .day-box`);
   await cdp.type(".held input[type=date]", "2026-12-19");
   await cdp.click(".held form button");
   await cdp.until("!document.querySelector('.held') && !!document.querySelector('.day[data-day=\"2026-12-19\"]')");

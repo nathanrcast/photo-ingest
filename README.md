@@ -5,6 +5,7 @@ Import photos and videos from an SD card to your NAS, from the browser of whatev
 - **Nothing to install on the computer, and the card doesn't go in the NAS.** Open the page, choose the person, choose the card. The container needs no privileges or access to devices.
 - **Verified:** the browser hashes each file, the server writes it, reads it back and compares before the file gets its final name.
 - **Knows what it already has:** past imports are recognised by content, also after you rename a day folder or edit a file. Importing a card twice uploads nothing.
+- **Remembers what you left out:** photos you untick stay unticked the next time you choose that card, per person. They are still listed, and still keep the card from being called safe to format.
 - **Never** writes to the card, and never overwrites or deletes a library file.
 
 It only files photos. There is no gallery, editing or automatic import when a card is inserted. For a gallery, let Immich index each person's folder: see [Use it with Immich](#use-it-with-immich).
